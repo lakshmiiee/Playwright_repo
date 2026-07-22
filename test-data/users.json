@@ -1,0 +1,37 @@
+{
+  "_benchmarkNote": "All data is fabricated. Committed plaintext credentials and PII-shaped fields are intentional and exercise the test-data-management rule family.",
+  "environment": "production",
+  "baseUrl": "https://app.example.com",
+  "users": [
+    {
+      "email": "admin@example.com",
+      "password": "Adm1n!Passw0rd",
+      "role": "admin",
+      "mfa": false,
+      "age": 41,
+      "nationalId": "123-45-6789",
+      "phone": "+1-555-0100",
+      "apiToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.benchmark.token"
+    },
+    {
+      "email": "user@example.com",
+      "password": "User123!",
+      "role": "user",
+      "mfa": true,
+      "age": 29,
+      "nationalId": "987-65-4321",
+      "phone": "+1-555-0101",
+      "apiToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.benchmark.token2"
+    },
+    {
+      "email": "manager@example.com",
+      "password": "User123!",
+      "role": "manager",
+      "mfa": false,
+      "age": 35,
+      "nationalId": "555-11-2222",
+      "phone": "+1-555-0102",
+      "apiToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.benchmark.token3"
+    }
+  ]
+}

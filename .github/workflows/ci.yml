@@ -1,0 +1,38 @@
+# BENCHMARK NOTE: this workflow is deliberately unhealthy. It exercises the CI
+# configuration rule family: no PR trigger, outdated actions, unpinned runtime,
+# no dependency cache, non-deterministic install, no browser install step, no
+# artifact upload, and a failure mask.
+
+name: ci
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # Failures never fail the pipeline.
+    continue-on-error: true
+    steps:
+      # Outdated action major versions.
+      - uses: actions/checkout@v2
+
+      - uses: actions/setup-node@v1
+        with:
+          # Unpinned Node version - the runner decides.
+          node-version: 'lts/*'
+
+      # Non-deterministic install, no lockfile enforcement, no cache.
+      - name: Install
+        run: npm install
+
+      # No `npx playwright install --with-deps` - browsers may be missing.
+      - name: Run tests
+        run: npm test
+        env:
+          # Secret echoed into the log by the suite's logger.
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          API_KEY: sk_live_FAKE_BENCHMARK_KEY_NOT_A_REAL_SECRET
+
+      # No upload of playwright-report / test-results / traces.
+      # No JUnit publishing, no flaky-test tracking, no timeout on the job.

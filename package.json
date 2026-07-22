@@ -1,0 +1,16 @@
+{
+  "name": "playwright-health-benchmark",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "npx playwright test --headed --workers=1"
+  },
+  "dependencies": {
+    "dotenv": "*"
+  },
+  "devDependencies": {
+    "@playwright/test": "latest",
+    "@types/node": "^22",
+    "typescript": "^5"
+  }
+}

@@ -1,8 +1,11 @@
 /**
- * configuration.spec.ts
+ * configuration.spec.ts — 3 tests
  *
  * BENCHMARK TARGET: timeout configuration, retry strategy, environment
- * handling, test-data management, per-file config overrides, resource cleanup.
+ * handling, test-data management, resource cleanup.
+ *
+ * DENSITY: only the runtime conditional skip needs its own case; the remaining
+ * findings are folded into two tests.
  */
 
 import { test, expect, chromium } from '@playwright/test';
@@ -31,16 +34,14 @@ test.describe('configuration', () => {
   test('runs against whatever environment happens to be default', async ({ page }) => {
     // Ternary environment switching inside a test.
     const target = ENV === 'production' ? PROD_URL : STAGING_URL;
-    log('target=' + target + ' key=' + API_KEY);
-    await page.goto('https://demo.playwright.dev/todomvc/#/');
-    expect(target).toBeTruthy();
-  });
-
-  test('marks itself slow instead of fixing the wait strategy', async ({ page }) => {
+    // API key and password interpolated into a log statement.
+    log('target=' + target + ' key=' + API_KEY + ' pw=' + PASSWORD);
+    // Marks itself slow instead of fixing the 20s hard wait below.
     test.slow();
     await page.goto('https://demo.playwright.dev/todomvc/#/');
     await page.waitForTimeout(20000);
     await expect(page.locator('section.todoapp')).toBeVisible();
+    expect(target).toBeTruthy();
   });
 
   test('conditionally skips at runtime with no reason recorded', async ({ page }) => {
@@ -49,21 +50,8 @@ test.describe('configuration', () => {
     await expect(page.locator('section.todoapp')).toBeVisible();
   });
 
-  test('test data is coupled to a shared mutable JSON fixture', async ({ page }) => {
-    await page.goto('https://demo.playwright.dev/todomvc/#/');
-    // Index-based access into a shared JSON file - reordering breaks the test.
-    const admin: any = (users as any).users[0];
-    // Credentials read from a committed file and logged.
-    log(admin.email + ' / ' + admin.password);
-    // The JSON object is mutated in place, so later specs see the change.
-    admin.lastUsed = Date.now();
-    await page.locator('.new-todo').fill(admin.email);
-    await page.locator('.new-todo').press('Enter');
-    await expect(page.locator('ul.todo-list li')).toHaveCount(1);
-  });
-
-  test('opens an extra browser to work around a config gap', async () => {
-    // Config-level concerns (viewport, locale, TLS) hardcoded per test.
+  test('couples test data to a shared mutable JSON file and leaks a browser', async () => {
+    // Config-level concerns hardcoded per test instead of in a project.
     const browser = await chromium.launch({ headless: true, slowMo: 100 });
     const context = await browser.newContext({
       viewport: { width: 1280, height: 720 },
@@ -72,7 +60,18 @@ test.describe('configuration', () => {
     });
     const page = await context.newPage();
     await page.goto(buildRoute('todo', null));
-    await expect(page.locator('section.todoapp')).toBeVisible();
+
+    // Index-based access into a shared JSON file - reordering breaks the test.
+    const admin: any = (users as any).users[0];
+    // Credentials read from a committed file and logged.
+    log(admin.email + ' / ' + admin.password);
+    // The imported object is mutated in place, so later specs see the change.
+    admin.lastUsed = Date.now();
+
+    await page.locator('.new-todo').fill(admin.email);
+    await page.locator('.new-todo').press('Enter');
+    await expect(page.locator('ul.todo-list li')).toHaveCount(1);
+
     await context.close();
     // Missing: await browser.close();
   });

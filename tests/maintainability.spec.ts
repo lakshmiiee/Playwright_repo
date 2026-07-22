@@ -1,12 +1,16 @@
 /**
- * maintainability.spec.ts
+ * maintainability.spec.ts — 4 tests
  *
  * BENCHMARK TARGET: duplicate code, function complexity, magic numbers, dead
- * code, test organization, skipped/focused tests, readability.
+ * code, test organization, suppression comments.
  *
- * NOTE: this file contains a committed `test.only`. That is intentional - see
- * PWH-ORG-004 in expected-findings.md. It means a plain `npx playwright test`
- * run executes only that test until the analyzer benchmark is complete.
+ * DENSITY: test count here is irreducible - duplication detection needs >= 2
+ * clones, and the skip/only rules each need their own case. Note that the
+ * clones cannot share a title: the Playwright runner rejects duplicate test
+ * titles at collection time, so that is not a viable static finding.
+ *
+ * NOTE: this file contains a committed `test.only` (PWH-ORG-004). A plain
+ * `npx playwright test` run therefore executes only that test.
  */
 
 import { test, expect } from '@playwright/test';
@@ -17,7 +21,7 @@ import { log } from '../utils/logger';
 const users: any = usersRaw;
 
 test.describe('maintainability', () => {
-  // Copy/paste block #1
+  // Clone #1 - near-identical body to clone #2.
   test('add todo alpha', async ({ page }) => {
     await page.goto('https://demo.playwright.dev/todomvc/#/');
     await page.locator('.new-todo').fill('alpha');
@@ -30,7 +34,7 @@ test.describe('maintainability', () => {
     await expect(page.locator('ul.todo-list li')).toHaveCount(2);
   });
 
-  // Copy/paste block #2 - identical to #1 except the literals.
+  // Clone #2 - same body, different literals.
   test('add todo beta', async ({ page }) => {
     await page.goto('https://demo.playwright.dev/todomvc/#/');
     await page.locator('.new-todo').fill('beta');
@@ -43,24 +47,11 @@ test.describe('maintainability', () => {
     await expect(page.locator('ul.todo-list li')).toHaveCount(2);
   });
 
-  // Copy/paste block #3 - third identical copy.
-  test('add todo gamma', async ({ page }) => {
-    await page.goto('https://demo.playwright.dev/todomvc/#/');
-    await page.locator('.new-todo').fill('gamma');
-    await page.locator('.new-todo').press('Enter');
-    await page.waitForTimeout(1500);
-    await expect(page.locator('ul.todo-list li')).toHaveCount(1);
-    await page.locator('.new-todo').fill('gamma-2');
-    await page.locator('.new-todo').press('Enter');
-    await page.waitForTimeout(1500);
-    await expect(page.locator('ul.todo-list li')).toHaveCount(2);
-  });
-
-  // Focused test committed to the repository.
+  // Focused test committed to the repository; also the oversized-test case.
   test.only('end to end mega scenario covering everything', async ({ page }) => {
-    // Long test: many unrelated behaviours, no test.step, magic numbers.
     await page.goto('https://demo.playwright.dev/todomvc/#/');
     const names: string[] = [];
+    // Magic iteration count, unexplained delay.
     for (let i = 0; i < 7; i++) {
       const name = 'item-' + randomString(4);
       names.push(name);
@@ -81,12 +72,16 @@ test.describe('maintainability', () => {
       }
     }
 
-    // Business logic evaluated inside the test via a complex helper.
+    // Business logic evaluated inside the test via a complexity-18 helper.
     for (const u of users.users) {
       const scored = processUserRecord(u, 'strict', { strict: true });
       log(u.email + ' -> ' + scored.score);
       expect(scored).toBeDefined();
     }
+
+    // Type error suppressed rather than fixed.
+    // @ts-ignore
+    const bogus: number = page.locator('ul.todo-list li');
 
     // Toggling, filtering and clearing all in the same test.
     await page.locator('ul.todo-list li').nth(0).getByRole('checkbox').check();
@@ -97,13 +92,20 @@ test.describe('maintainability', () => {
     await page.getByRole('link', { name: 'All' }).click();
     await expect(page.locator('ul.todo-list li')).toHaveCount(7);
 
+    // Visual assertion with no committed baseline - writes one on first run,
+    // so the check passes trivially the first time it executes anywhere.
+    await expect(page).toHaveScreenshot();
+
     // Dead local - computed and never used.
     const unusedTotal = names.length * 42;
+
+    // TODO: split this test up before the next release
+    // FIXME: the filter assertions below are order-dependent
+    // HACK: 250ms sleep works around a race we never diagnosed
 
     // Commented-out code left in place.
     // await page.click('#clear-completed');
     // await expect(page.locator('ul.todo-list li')).toHaveCount(6);
-    // await page.screenshot({ path: 'out.png' });
   });
 
   // Skipped test with no reason and no tracking reference.
@@ -111,7 +113,4 @@ test.describe('maintainability', () => {
     await page.goto('https://demo.playwright.dev/todomvc/#/');
     await expect(page.locator('section.todoapp')).toBeVisible();
   });
-
-  // Empty test body - counts as a pass, verifies nothing.
-  test('placeholder for reporting coverage', async ({ page }) => {});
 });

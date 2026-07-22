@@ -10,23 +10,24 @@ repository is intentional, documented, and mapped to an expected finding in
 
 | Goal | How it is met |
 | --- | --- |
-| Minimum files | 20 files total, 5 spec files |
-| Maximum findings | ~185 distinct expected findings across 25 categories |
+| Minimum files | 22 files total, 5 spec files, 15 test cases |
+| Maximum findings | 200 expected findings across 25 categories — 13.3 per test case |
 | Maximum rule coverage | Each spec file specialises in a different rule family |
 | Easy to maintain | One anti-pattern per line, each with a `// BENCHMARK` style comment |
 | Easy to extend | Add a rule → add one line + one row in `expected-findings.md` |
 | Easy to compare | Every expected finding has a stable ID (`PWH-<CAT>-<NNN>`) |
+| Maximum density | Test count is at its floor: 9 of 15 tests exist only to carry a rule that is per-test by definition |
 
 ## Layout
 
 ```
 playwright-health-benchmark/
-├── tests/
-│   ├── ui-quality.spec.ts        locator + assertion quality
-│   ├── reliability.spec.ts       waits, retries, error handling, cleanup
-│   ├── maintainability.spec.ts   duplication, complexity, dead code
-│   ├── architecture.spec.ts      isolation, layering, POM/fixture usage
-│   └── configuration.spec.ts     timeouts, env handling, test data
+├── tests/                        15 test cases total
+│   ├── ui-quality.spec.ts        3 tests  locator + assertion quality
+│   ├── reliability.spec.ts       2 tests  waits, retries, errors, cleanup
+│   ├── maintainability.spec.ts   4 tests  duplication, complexity, dead code
+│   ├── architecture.spec.ts      3 tests  isolation, layering, POM/fixtures
+│   └── configuration.spec.ts     3 tests  timeouts, env handling, test data
 ├── pages/
 │   ├── LoginPage.ts              bad Page Object (assertions, hard waits)
 │   └── DashboardPage.ts          god object + duplicated login flow
@@ -62,11 +63,11 @@ playwright-health-benchmark/
 | `.gitignore` | Proves the analyzer checks ignore-file completeness. | `PWH-STRUCT`, `PWH-SEC` |
 | `.env` | Committed secrets, uncovered by `.gitignore`. | `PWH-SEC`, `PWH-STRUCT` |
 | `.github/workflows/ci.yml` | The only source of CI-pipeline findings. | `PWH-CI`, `PWH-REP`, `PWH-SEC` |
-| `tests/ui-quality.spec.ts` | One locator anti-pattern per test so locator rules can be scored per strategy. | `PWH-LOC`, `PWH-ASSERT`, `PWH-NAME`, `PWH-HC` |
-| `tests/reliability.spec.ts` | Concentrates flakiness sources: waits, retries, swallowed errors, leaks. | `PWH-WAIT`, `PWH-RET`, `PWH-ERR`, `PWH-RES` |
-| `tests/maintainability.spec.ts` | Three byte-identical test bodies + one mega test to trigger duplication and complexity thresholds. | `PWH-DUP`, `PWH-CX`, `PWH-ORG`, `PWH-MNT` |
-| `tests/architecture.spec.ts` | Cross-test state, ordering dependencies, and layering violations. | `PWH-ISO`, `PWH-POM`, `PWH-FIX`, `PWH-HLP` |
-| `tests/configuration.spec.ts` | Per-file config overrides that contradict the root config, plus test-data coupling. | `PWH-TMO`, `PWH-RET`, `PWH-DATA`, `PWH-SEC` |
+| `tests/ui-quality.spec.ts` | 3 tests. All 14 locator anti-patterns packed into `test1`; the other two exist only to carry the absent-assertion and empty-body rules. | `PWH-LOC`, `PWH-ASSERT`, `PWH-NAME`, `PWH-HC` |
+| `tests/reliability.spec.ts` | 2 tests, 24 findings. The leak case is split out because it must run without the `page` fixture to be detectable. | `PWH-WAIT`, `PWH-RET`, `PWH-ERR`, `PWH-RES` |
+| `tests/maintainability.spec.ts` | 4 tests — the floor. Duplication needs 2 clones; `.only` and `.skip` each need their own case. | `PWH-DUP`, `PWH-CX`, `PWH-ORG`, `PWH-MNT` |
+| `tests/architecture.spec.ts` | 3 tests. The ordering-dependency rule structurally requires a producer and a consumer test. | `PWH-ISO`, `PWH-POM`, `PWH-FIX`, `PWH-HLP` |
+| `tests/configuration.spec.ts` | 3 tests. Only the runtime conditional skip needs its own case. | `PWH-TMO`, `PWH-RET`, `PWH-DATA`, `PWH-SEC` |
 | `pages/LoginPage.ts` | Page Object with verification, waits and credentials pushed into it. | `PWH-POM`, `PWH-LOC`, `PWH-WAIT` |
 | `pages/DashboardPage.ts` | God object that also duplicates `LoginPage`'s login flow (cross-file duplication). | `PWH-POM`, `PWH-DUP`, `PWH-CX` |
 | `helpers/common.ts` | Junk-drawer module hosting the high-complexity function used for complexity thresholds. | `PWH-HLP`, `PWH-CX`, `PWH-DUP`, `PWH-ERR` |
@@ -85,13 +86,14 @@ npx playwright install --with-deps
 npm test
 ```
 
-Two intentional behaviours to expect:
+Three intentional behaviours to expect:
 
 1. **`tests/maintainability.spec.ts` contains a committed `test.only`** (finding
    `PWH-ORG-004`). A plain run therefore executes only that test. Use
    `npx playwright test --forbid-only=false <file>` per file, or temporarily
    remove the `.only`, when you want the whole suite to execute.
-2. **Tests are not expected to pass.** The suite targets public demo pages with
+2. **`page.pause()` is committed** in `ui-quality.spec.ts` (finding `PWH-ORG-009`). It is a debugger breakpoint and will stall an interactive run.
+3. **Tests are not expected to pass.** The suite targets public demo pages with
    selectors that mostly do not exist. Pass/fail is irrelevant — the repository
    is graded on what a *static* analyzer reports, not on test results. Every
    file is type-valid and parseable, which is what analyzers require.

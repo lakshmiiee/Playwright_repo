@@ -17,13 +17,13 @@ report against this repository. IDs are stable: never renumber, only append.
 | Prefix | Category | Findings |
 | --- | --- | --- |
 | `PWH-STRUCT` | Project structure | 8 |
-| `PWH-CFG` | Playwright configuration | 14 |
-| `PWH-TMO` | Timeout configuration | 9 |
+| `PWH-CFG` | Playwright configuration | 15 |
+| `PWH-TMO` | Timeout configuration | 10 |
 | `PWH-RET` | Retry strategy | 5 |
-| `PWH-LOC` | Locator quality | 13 |
-| `PWH-WAIT` | Wait strategy | 7 |
-| `PWH-ASSERT` | Assertion quality | 10 |
-| `PWH-ORG` | Test organization | 8 |
+| `PWH-LOC` | Locator quality | 14 |
+| `PWH-WAIT` | Wait strategy | 8 |
+| `PWH-ASSERT` | Assertion quality | 11 |
+| `PWH-ORG` | Test organization | 9 |
 | `PWH-ISO` | Test isolation | 7 |
 | `PWH-FIX` | Fixture usage | 6 |
 | `PWH-POM` | Page Object usage | 10 |
@@ -32,16 +32,23 @@ report against this repository. IDs are stable: never renumber, only append.
 | `PWH-CX` | Function complexity | 5 |
 | `PWH-NAME` | Naming conventions | 5 |
 | `PWH-HC` | Hardcoded values | 6 |
-| `PWH-DATA` | Test data management | 8 |
-| `PWH-ERR` | Error handling | 7 |
-| `PWH-RES` | Resource cleanup | 5 |
+| `PWH-DATA` | Test data management | 9 |
+| `PWH-ERR` | Error handling | 8 |
+| `PWH-RES` | Resource cleanup | 6 |
 | `PWH-LOG` | Logging | 6 |
 | `PWH-REP` | Reporting | 5 |
 | `PWH-CI` | CI configuration | 10 |
-| `PWH-SEC` | Security | 7 |
-| `PWH-MNT` | Maintainability | 12 |
+| `PWH-SEC` | Security | 8 |
+| `PWH-MNT` | Maintainability | 14 |
 | `PWH-DOC` | Readability & documentation | 5 |
-| | **Total** | **188** |
+| | **Total** | **200** |
+
+**Density.** 200 findings from 15 test cases across 5 spec files (13.3 findings
+per test). The test count is at its floor: 9 of the 15 exist only because the
+rule they carry is per-test by definition (absent assertions, empty body,
+`.only`, `.skip`, conditional skip, 2 duplication clones, 2 ordering-dependency
+cases). The other 6 are dense carriers — `ui-quality.spec.ts:test1` alone
+triggers 22 findings.
 
 ---
 
@@ -76,6 +83,7 @@ report against this repository. IDs are stable: never renumber, only append.
 | PWH-CFG-012 | `no-output-or-match-configuration` | LOW | `playwright.config.ts` | No `outputDir`, `testMatch`, `testIgnore`, or `snapshotDir`. | `Output and test-matching options are unset; defaults apply implicitly.` |
 | PWH-CFG-013 | `parallelism-disabled` | HIGH | `playwright.config.ts:fullyParallel,workers` | `fullyParallel: false` + `workers: 1` serialises the suite and hides isolation defects. | `Parallel execution disabled (fullyParallel=false, workers=1).` |
 | PWH-CFG-014 | `config-not-ci-aware` | MEDIUM | `playwright.config.ts` | No `process.env.CI` branching for retries, workers, reporter or `forbidOnly`. | `Configuration does not differentiate CI from local runs.` |
+| PWH-CFG-015 | `no-storage-state-reuse` | MEDIUM | `playwright.config.ts` | No `storageState` and no setup project; every test re-authenticates through the UI. | `No storageState configured; authentication is repeated per test.` |
 
 ## 3. Timeout configuration — `PWH-TMO`
 
@@ -90,6 +98,7 @@ report against this repository. IDs are stable: never renumber, only append.
 | PWH-TMO-007 | `excessive-inline-timeout` | MEDIUM | `tests/reliability.spec.ts` (`waitForSelector`) | A per-call `timeout: 120000` is 4× the file's other waits. | `Inline timeout 120000ms on waitForSelector.` |
 | PWH-TMO-008 | `inconsistent-timeout-values` | LOW | `tests/reliability.spec.ts` | The same spec uses 1000, 5000, 30000 and 120000 ms with no rationale. | `4 distinct inline timeout values in one file; no shared timeout policy.` |
 | PWH-TMO-009 | `describe-level-timeout-override` | MEDIUM | `tests/configuration.spec.ts:describe.configure` | `timeout: 600000` contradicts the root config. | `describe.configure timeout=600000ms overrides the project timeout.` |
+| PWH-TMO-010 | `unbounded-assertion-timeout` | HIGH | `tests/ui-quality.spec.ts:test1` | `toBeVisible({ timeout: 0 })` waits forever; a genuine failure stalls until the test timeout. | `Assertion timeout of 0 disables the wait limit.` |
 
 ## 4. Retry strategy — `PWH-RET`
 
@@ -115,49 +124,53 @@ report against this repository. IDs are stable: never renumber, only append.
 | PWH-LOC-008 | `style-coupled-locator` | MEDIUM | `tests/ui-quality.spec.ts` | `div[style*="display: block"]` couples the test to CSS. | `Locator matches on inline style attributes.` |
 | PWH-LOC-009 | `no-test-id-strategy` | HIGH | repository-wide | Not one `getByTestId` / `data-testid` in the entire suite; no stable contract with the app. | `0 test-id based locators across 5 spec files and 2 page objects.` |
 | PWH-LOC-010 | `deprecated-element-handle-api` | MEDIUM | `tests/ui-quality.spec.ts` | `page.$$` returns handles with no auto-waiting or retry semantics. | `Deprecated page.$$ / ElementHandle API; use Locator.` |
-| PWH-LOC-011 | `force-click` | HIGH | `tests/ui-quality.spec.ts`, `pages/LoginPage.ts` | `{ force: true }` bypasses actionability checks and hides genuine UI defects. | `force:true bypasses actionability checks (4 occurrences).` |
+| PWH-LOC-011 | `force-click` | HIGH | `tests/ui-quality.spec.ts`, `pages/LoginPage.ts` | `{ force: true }` bypasses actionability checks and hides genuine UI defects. | `force:true bypasses actionability checks (8 occurrences).` |
 | PWH-LOC-012 | `duplicated-selector-literal` | MEDIUM | `pages/LoginPage.ts`, `pages/DashboardPage.ts`, `fixtures/base.fixture.ts` | `//form//input[@id="username"]` appears in 5 places; a UI change requires 5 edits. | `Selector literal duplicated across 3 files (5 occurrences).` |
 | PWH-LOC-013 | `raw-selectors-alongside-page-object` | HIGH | `tests/ui-quality.spec.ts`, `tests/architecture.spec.ts` | A test instantiates `LoginPage` then drives `page.fill('#username')` directly, defeating the abstraction. | `Raw page interaction in a test that also uses a Page Object.` |
+| PWH-LOC-014 | `dom-manipulation-bypasses-ui` | HIGH | `tests/ui-quality.spec.ts:test1` | `page.evaluate` writes an input value directly, so the real user path (typing, validation, events) is never exercised. | `page.evaluate() mutates the DOM directly; the user interaction path is untested.` |
 
 ## 6. Wait strategy — `PWH-WAIT`
 
 | ID | Rule Name | Severity | Location | Why it must be detected | Expected analyzer output |
 | --- | --- | --- | --- | --- | --- |
-| PWH-WAIT-001 | `hard-wait-in-test` | CRITICAL | `tests/*.spec.ts` (11 occurrences) | `page.waitForTimeout()` is either too short (flaky) or too long (slow), never correct. | `page.waitForTimeout() detected; replace with a web-first assertion.` |
+| PWH-WAIT-001 | `hard-wait-in-test` | CRITICAL | `tests/*.spec.ts` (15 occurrences) | `page.waitForTimeout()` is either too short (flaky) or too long (slow), never correct. | `page.waitForTimeout() detected; replace with a web-first assertion.` (15 occurrences in tests/) |
 | PWH-WAIT-002 | `sleep-helper` | HIGH | `helpers/common.ts:sleep`, callers in 3 files | A `setTimeout` promise wrapper is a hard wait laundered through a helper. | `sleep() helper wraps a fixed delay; not resilient to timing variance.` |
 | PWH-WAIT-003 | `duplicate-sleep-helper` | MEDIUM | `helpers/common.ts:wait` | A second sleep implementation with seconds instead of ms invites unit confusion. | `Duplicate delay helper: sleep(ms) and wait(seconds).` |
 | PWH-WAIT-004 | `networkidle-wait` | HIGH | `tests/reliability.spec.ts`, `pages/DashboardPage.ts:open` | `waitForLoadState('networkidle')` is discouraged and never settles on polling/websocket apps. | `waitForLoadState('networkidle') is discouraged; assert on UI state instead.` |
 | PWH-WAIT-005 | `wait-for-selector-instead-of-assertion` | MEDIUM | `tests/reliability.spec.ts`, `pages/LoginPage.ts:isErrorShown` | `waitForSelector` proves presence without asserting anything the report can show. | `waitForSelector used for verification; use expect(locator).toBeVisible().` |
 | PWH-WAIT-006 | `hard-wait-in-page-object` | HIGH | `pages/LoginPage.ts` (4×), `pages/DashboardPage.ts` (4×) | Hard waits inside the Page Object apply the penalty to every consumer. | `Fixed delay inside a Page Object method affects all callers.` |
 | PWH-WAIT-007 | `hard-wait-in-fixture` | HIGH | `fixtures/base.fixture.ts:authedPage` | A 3s wait in a fixture is paid once per test, multiplying total runtime. | `Fixed delay in fixture setup; cost is incurred per test.` |
+| PWH-WAIT-008 | `deprecated-wait-for-navigation` | MEDIUM | `tests/ui-quality.spec.ts` | `page.waitForNavigation()` is deprecated and races the navigation it intends to await. | `page.waitForNavigation() is deprecated; await the action or assert on the URL.` |
 
 ## 7. Assertion quality — `PWH-ASSERT`
 
 | ID | Rule Name | Severity | Location | Why it must be detected | Expected analyzer output |
 | --- | --- | --- | --- | --- | --- |
-| PWH-ASSERT-001 | `test-without-assertion` | CRITICAL | `tests/ui-quality.spec.ts:'login smoke'`, `tests/reliability.spec.ts:'polling loop…'` | A test with no `expect` can only fail on a thrown error; it verifies nothing. | `Test contains no assertions.` |
-| PWH-ASSERT-002 | `empty-test-body` | CRITICAL | `tests/maintainability.spec.ts:'placeholder for reporting coverage'` | An empty test always passes and inflates the green count. | `Test body is empty; it always passes.` |
-| PWH-ASSERT-003 | `tautological-assertion` | CRITICAL | `tests/ui-quality.spec.ts`, `tests/reliability.spec.ts` | `expect(true).toBe(true)` cannot fail. | `Assertion is always true and provides no coverage.` |
+| PWH-ASSERT-001 | `test-without-assertion` | CRITICAL | `tests/ui-quality.spec.ts` (the long-named admin test) | A test with no `expect` can only fail on a thrown error; it verifies nothing. | `Test contains no assertions.` |
+| PWH-ASSERT-002 | `empty-test-body` | CRITICAL | `tests/ui-quality.spec.ts:'placeholder for reporting coverage'` | An empty test always passes and inflates the green count. | `Test body is empty; it always passes.` |
+| PWH-ASSERT-003 | `tautological-assertion` | CRITICAL | `tests/ui-quality.spec.ts:test1` | `expect(true).toBe(true)` cannot fail. | `Assertion is always true and provides no coverage.` |
 | PWH-ASSERT-004 | `weak-assertion` | HIGH | `tests/ui-quality.spec.ts`, `tests/maintainability.spec.ts`, `pages/DashboardPage.ts` | `toBeTruthy()` / `toBeDefined()` / `toBeGreaterThan(0)` accept almost any state. | `Weak assertion toBeTruthy(); assert the expected value explicitly.` |
-| PWH-ASSERT-005 | `assertion-inside-try-catch` | CRITICAL | `tests/reliability.spec.ts:'swallowed assertion'` | A caught assertion failure means the test can never fail. | `expect() inside try/catch with an empty handler; failure is discarded.` |
-| PWH-ASSERT-006 | `assertion-on-implementation-detail` | MEDIUM | `tests/ui-quality.spec.ts:'checks stuff'` | Asserting a CSS class tests markup, not user-visible behaviour. | `Assertion targets a CSS class attribute rather than behaviour.` |
+| PWH-ASSERT-005 | `assertion-inside-try-catch` | CRITICAL | `tests/reliability.spec.ts` (hard-waits test) | A caught assertion failure means the test can never fail. | `expect() inside try/catch with an empty handler; failure is discarded.` |
+| PWH-ASSERT-006 | `assertion-on-implementation-detail` | MEDIUM | `tests/ui-quality.spec.ts:test1` | Asserting a CSS class tests markup, not user-visible behaviour. | `Assertion targets a CSS class attribute rather than behaviour.` |
 | PWH-ASSERT-007 | `non-web-first-assertion` | HIGH | `tests/ui-quality.spec.ts`, `tests/reliability.spec.ts` | `expect(await locator.textContent())` snapshots a value and loses auto-retry. | `Assertion on an awaited value; use expect(locator).toHaveText() for auto-retry.` |
 | PWH-ASSERT-008 | `assertion-in-page-object` | HIGH | `pages/LoginPage.ts` (3×), `pages/DashboardPage.ts:verifyLoaded` | Verification inside the Page Object hides intent from the test and reports failures at the wrong layer. | `expect() inside a Page Object; keep assertions in tests.` |
-| PWH-ASSERT-009 | `result-never-asserted` | HIGH | `tests/reliability.spec.ts:'polling loop…'`, `tests/architecture.spec.ts` | Values are computed and logged but never checked. | `Return value of waitForApiReady() is logged but never asserted.` |
-| PWH-ASSERT-010 | `multiple-unrelated-assertions` | MEDIUM | `tests/ui-quality.spec.ts:'checks stuff'` | Three unrelated facts in one test; failure does not identify what broke. | `Test asserts 3 unrelated behaviours; split into focused tests.` |
+| PWH-ASSERT-009 | `result-never-asserted` | HIGH | `tests/reliability.spec.ts` (hard-waits test), `tests/architecture.spec.ts` | Values are computed and logged but never checked. | `Return value of waitForApiReady() is logged but never asserted.` |
+| PWH-ASSERT-010 | `multiple-unrelated-assertions` | MEDIUM | `tests/ui-quality.spec.ts:test1` | Six unrelated facts in one test; failure does not identify what broke. | `Test asserts 6 unrelated behaviours; split into focused tests.` |
+| PWH-ASSERT-011 | `soft-assertion-continues-on-failure` | MEDIUM | `tests/ui-quality.spec.ts:test1` | `expect.soft` lets the test keep running against state already known to be wrong, producing misleading cascade failures. | `expect.soft() used; subsequent steps execute against a known-bad state.` |
 
 ## 8. Test organization — `PWH-ORG`
 
 | ID | Rule Name | Severity | Location | Why it must be detected | Expected analyzer output |
 | --- | --- | --- | --- | --- | --- |
-| PWH-ORG-001 | `non-descriptive-test-name` | MEDIUM | `tests/ui-quality.spec.ts` (`test1`, `test2`, `it works`, `checks stuff`) | The report cannot communicate what regressed. | `Test name 'test1' does not describe expected behaviour.` |
+| PWH-ORG-001 | `non-descriptive-test-name` | MEDIUM | `tests/ui-quality.spec.ts:test1` | The report cannot communicate what regressed. | `Test name 'test1' does not describe expected behaviour.` |
 | PWH-ORG-002 | `excessively-long-test-name` | LOW | `tests/ui-quality.spec.ts` | An 80-character title signals a test with multiple responsibilities. | `Test name exceeds 80 characters; likely covers multiple behaviours.` |
 | PWH-ORG-003 | `skipped-test-without-reason` | HIGH | `tests/maintainability.spec.ts:'legacy checkout flow'` | Permanently skipped coverage with no ticket reference rots silently. | `test.skip() with no annotation or issue reference.` |
 | PWH-ORG-004 | `focused-test-committed` | CRITICAL | `tests/maintainability.spec.ts:'end to end mega scenario…'` | A committed `test.only` silently disables the entire suite. | `test.only committed; all other tests are skipped at runtime.` |
 | PWH-ORG-005 | `runtime-conditional-skip` | MEDIUM | `tests/configuration.spec.ts` | `test.skip(process.platform === 'linux')` silently removes coverage on CI. | `Conditional skip with no recorded reason; coverage varies by platform.` |
-| PWH-ORG-006 | `oversized-test` | HIGH | `tests/maintainability.spec.ts:'end to end mega scenario…'` | ~45 statements covering creation, iteration, business logic, filtering. No `test.step`. | `Test body has 45 statements and no test.step() grouping.` |
+| PWH-ORG-006 | `oversized-test` | HIGH | `tests/maintainability.spec.ts:'end to end mega scenario…'` | ~50 statements covering creation, iteration, business logic, filtering. No `test.step`. | `Test body has 45 statements and no test.step() grouping.` |
 | PWH-ORG-007 | `no-test-tagging` | LOW | all spec files | No `@smoke` / `@regression` tags or annotations; the suite cannot be sliced in CI. | `No test tags or annotations found; selective execution is impossible.` |
 | PWH-ORG-008 | `non-descriptive-describe-block` | LOW | `tests/ui-quality.spec.ts:describe('ui')` | A one-word suite name gives the report no context. | `describe('ui') does not identify the feature under test.` |
+| PWH-ORG-009 | `debug-artifact-committed` | CRITICAL | `tests/ui-quality.spec.ts` | `page.pause()` is a debugger breakpoint; committed, it hangs or no-ops depending on the run mode. | `page.pause() committed to source; remove debug-only calls.` |
 
 ## 9. Test isolation — `PWH-ISO`
 
@@ -211,7 +224,7 @@ report against this repository. IDs are stable: never renumber, only append.
 
 | ID | Rule Name | Severity | Location | Why it must be detected | Expected analyzer output |
 | --- | --- | --- | --- | --- | --- |
-| PWH-DUP-001 | `duplicated-test-body` | HIGH | `tests/maintainability.spec.ts` (`add todo alpha/beta/gamma`) | Three 9-line bodies identical except for string literals; should be one parameterised test. | `3 test bodies are 89% identical; use a data-driven loop.` |
+| PWH-DUP-001 | `duplicated-test-body` | HIGH | `tests/maintainability.spec.ts` (`add todo alpha/beta/gamma`) | Two 9-line bodies identical except for string literals; should be one parameterised test. | `2 test bodies are 89% identical; use a data-driven loop.` |
 | PWH-DUP-002 | `duplicated-login-flow` | HIGH | `pages/LoginPage.ts`, `pages/DashboardPage.ts`, `fixtures/base.fixture.ts`, `helpers/common.ts` | The same login sequence is implemented in 6 places across 4 files. | `Login flow duplicated in 6 locations across 4 files.` |
 | PWH-DUP-003 | `duplicated-selector-literals` | MEDIUM | `pages/*`, `fixtures/base.fixture.ts` | The same three selector strings appear in 5 places. | `Selector literals duplicated across modules; extract to a shared map.` |
 | PWH-DUP-004 | `duplicated-configuration-constants` | MEDIUM | `config/constants.ts` vs `config/routes.ts` | `https://demo.playwright.dev`, the API base and `/login` are declared twice. | `Constants re-declared in config/routes.ts; single source of truth violated.` |
@@ -241,9 +254,9 @@ report against this repository. IDs are stable: never renumber, only append.
 
 | ID | Rule Name | Severity | Location | Why it must be detected | Expected analyzer output |
 | --- | --- | --- | --- | --- | --- |
-| PWH-HC-001 | `hardcoded-url-in-test` | HIGH | all 5 spec files, both page objects, `helpers/common.ts` | `https://demo.playwright.dev/...` appears 18 times, bypassing `baseURL` and `routes.ts`. | `Hardcoded absolute URL (18 occurrences); use baseURL and relative paths.` |
+| PWH-HC-001 | `hardcoded-url-in-test` | HIGH | all 5 spec files, both page objects, `helpers/common.ts` | `https://demo.playwright.dev/...` appears 18 times, bypassing `baseURL` and `routes.ts`. | `Hardcoded absolute URL (20 occurrences); use baseURL and relative paths.` |
 | PWH-HC-002 | `hardcoded-credentials-in-code` | CRITICAL | `config/constants.ts`, `tests/ui-quality.spec.ts`, `pages/*`, `fixtures/base.fixture.ts` | Usernames and passwords inlined across source files. | `Hardcoded credential literal detected.` |
-| PWH-HC-003 | `magic-numbers` | MEDIUM | all spec files, both page objects | Unexplained literals: `3000`, `1500`, `250`, `7`, `42`, `120`, `30`. | `Unnamed numeric literal used as a timing/iteration value (23 occurrences).` |
+| PWH-HC-003 | `magic-numbers` | MEDIUM | all spec files, both page objects | Unexplained literals: `3000`, `1500`, `250`, `7`, `42`, `120`, `30`. | `Unnamed numeric literal used as a timing/iteration value (20+ occurrences).` |
 | PWH-HC-004 | `hardcoded-artifact-path` | MEDIUM | `tests/ui-quality.spec.ts` | `./screenshots/dashboard-latest.png` writes outside `outputDir` and is overwritten by every run and worker. | `Screenshot path is hardcoded outside the configured output directory.` |
 | PWH-HC-005 | `environment-settings-in-test` | MEDIUM | `tests/configuration.spec.ts` | Viewport, locale and `ignoreHTTPSErrors` set per test instead of in a project. | `Browser context options hardcoded in a test; move to a project config.` |
 | PWH-HC-006 | `hardcoded-coordinates` | HIGH | `tests/ui-quality.spec.ts`, `pages/DashboardPage.ts` | Pixel coordinates `(320,240)` / `(640,380)` assume a fixed viewport. | `Hardcoded pixel coordinates in an interaction.` |
@@ -260,6 +273,7 @@ report against this repository. IDs are stable: never renumber, only append.
 | PWH-DATA-006 | `no-test-data-factory` | MEDIUM | repository-wide | No builder/factory; every test hand-rolls or shares static records. | `No test-data factory or builder found; data is static and shared.` |
 | PWH-DATA-007 | `unseeded-random-test-data` | HIGH | `helpers/common.ts:randomString/randomEmail` | `Math.random()` with no seed makes failures non-reproducible. | `Unseeded Math.random() generates test data; failures cannot be reproduced.` |
 | PWH-DATA-008 | `timestamp-based-test-data` | MEDIUM | `tests/architecture.spec.ts`, `tests/configuration.spec.ts` | `Date.now()` in identifiers produces unrepeatable runs and unbounded data growth. | `Date.now() used to build test data identifiers.` |
+| PWH-DATA-009 | `snapshot-without-committed-baseline` | MEDIUM | `tests/maintainability.spec.ts` | `toHaveScreenshot()` with no committed baseline writes one on first run, so the check passes trivially wherever it first executes. | `Visual assertion has no committed baseline; first run self-approves.` |
 
 ## 18. Error handling — `PWH-ERR`
 
@@ -272,16 +286,18 @@ report against this repository. IDs are stable: never renumber, only append.
 | PWH-ERR-005 | `error-logged-without-stack` | MEDIUM | `utils/logger.ts:logError` | `JSON.stringify(error)` on an `Error` yields `{}`; the stack and message are lost. | `Error serialised with JSON.stringify; stack trace is lost.` |
 | PWH-ERR-006 | `floating-promise` | HIGH | `tests/reliability.spec.ts:'unhandled promise - missing await'` | An un-awaited `page.click()` races the following assertion and can reject after the test ends. | `Promise returned by page.click() is not awaited.` |
 | PWH-ERR-007 | `unsafe-type-assertion` | MEDIUM | `pages/LoginPage.ts:getErrorText` | `as string` hides a possible `null` from `textContent()`. | `Type assertion masks a nullable return value.` |
+| PWH-ERR-008 | `raw-timer-in-test` | MEDIUM | `tests/reliability.spec.ts` | A bare `setTimeout` callback fires after the test has completed; any error inside it is unattributable. | `setTimeout() callback escapes the test lifecycle.` |
 
 ## 19. Resource cleanup — `PWH-RES`
 
 | ID | Rule Name | Severity | Location | Why it must be detected | Expected analyzer output |
 | --- | --- | --- | --- | --- | --- |
-| PWH-RES-001 | `browser-never-closed` | CRITICAL | `tests/reliability.spec.ts:'manually launched browser…'` | A launched browser, context and page leak on every run. | `Browser launched in a test is never closed; process leak per execution.` |
-| PWH-RES-002 | `browser-leak-after-context-close` | HIGH | `tests/configuration.spec.ts:'opens an extra browser…'` | `context.close()` is called but `browser.close()` is not. | `BrowserContext closed but the Browser instance is not.` |
+| PWH-RES-001 | `browser-never-closed` | CRITICAL | `tests/reliability.spec.ts` (browser/route test) | A launched browser, context and page leak on every run. | `Browser launched in a test is never closed; process leak per execution.` |
+| PWH-RES-002 | `browser-leak-after-context-close` | HIGH | `tests/configuration.spec.ts` (test-data/browser test) | `context.close()` is called but `browser.close()` is not. | `BrowserContext closed but the Browser instance is not.` |
 | PWH-RES-003 | `fixture-context-leak` | CRITICAL | `fixtures/base.fixture.ts:adminContext` | A browser is launched per test with no teardown. | `Fixture launches a browser without closing it during teardown.` |
 | PWH-RES-004 | `no-teardown-hooks` | HIGH | all spec files | Zero `afterEach` / `afterAll` hooks in the repository. | `No teardown hooks defined in any spec file.` |
 | PWH-RES-005 | `orphaned-cleanup-utility` | MEDIUM | `helpers/api.ts:deleteUser` | A cleanup function exists but is never invoked; created entities persist. | `Cleanup helper deleteUser() is defined but never called.` |
+| PWH-RES-006 | `route-handler-never-removed` | MEDIUM | `tests/reliability.spec.ts` | `page.route()` is installed with no matching `unroute()`; the interception outlives the assertion it was added for. | `Route handler registered without a corresponding unroute().` |
 
 ## 20. Logging — `PWH-LOG`
 
@@ -330,6 +346,7 @@ report against this repository. IDs are stable: never renumber, only append.
 | PWH-SEC-005 | `tls-verification-disabled-globally` | CRITICAL | `helpers/api.ts` | `process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'` is set as an import side effect and disables TLS validation for the whole process. | `NODE_TLS_REJECT_UNAUTHORIZED set to 0; TLS validation disabled process-wide.` |
 | PWH-SEC-006 | `web-security-disabled` | HIGH | `playwright.config.ts:launchOptions.args` | `--disable-web-security` removes same-origin enforcement, so the suite cannot detect CORS/CSP regressions. | `Browser launched with --disable-web-security.` |
 | PWH-SEC-007 | `secrets-with-hardcoded-fallback` | HIGH | `tests/configuration.spec.ts` | `process.env.APP_PASSWORD \|\| 'Sup3rSecret!2024'` means a missing secret silently falls back to a committed one. | `Environment secret has a hardcoded fallback value.` |
+| PWH-SEC-008 | `credentials-embedded-in-url` | CRITICAL | `tests/ui-quality.spec.ts` | `https://admin:Adm1n!Passw0rd@…` puts a password into navigation history, proxy logs and trace files. | `Basic-auth credentials embedded in a URL literal.` |
 
 ## 24. Maintainability — `PWH-MNT`
 
@@ -342,11 +359,13 @@ report against this repository. IDs are stable: never renumber, only append.
 | PWH-MNT-005 | `no-engines-field` | LOW | `package.json` | No Node version constraint; contributors and CI can diverge. | `No 'engines' field declaring the supported Node version.` |
 | PWH-MNT-006 | `missing-package-metadata` | LOW | `package.json` | No `description`, `license`, `repository`, or `author`. | `package.json is missing description, license and repository fields.` |
 | PWH-MNT-007 | `commented-out-code` | MEDIUM | `tests/maintainability.spec.ts`, `utils/logger.ts`, `fixtures/base.fixture.ts` | Dead code in comments accumulates and misleads readers. | `Commented-out code block (3 occurrences).` |
-| PWH-MNT-008 | `unused-local-variables` | LOW | `tests/maintainability.spec.ts:unusedTotal`, `tests/ui-quality.spec.ts:loginPage` | Values computed and never read. | `Local variable assigned but never used.` |
+| PWH-MNT-008 | `unused-local-variables` | LOW | `tests/maintainability.spec.ts:unusedTotal`, `tests/architecture.spec.ts:spareLoginPage`, unused `ROUTES` import in `tests/ui-quality.spec.ts` | Values computed and never read. | `Local variable assigned but never used.` |
 | PWH-MNT-009 | `typescript-strict-disabled` | HIGH | `tsconfig.json` | `strict`, `noImplicitAny` and `strictNullChecks` are all false; the compiler catches almost nothing. | `TypeScript strict mode is disabled.` |
 | PWH-MNT-010 | `tsconfig-missing-include-exclude` | LOW | `tsconfig.json` | No `include`/`exclude`; the compiler walks the whole tree including build output. | `tsconfig.json defines neither include nor exclude.` |
-| PWH-MNT-011 | `pervasive-any-usage` | HIGH | `helpers/*`, `fixtures/base.fixture.ts`, `config/routes.ts`, `tests/*` | 30+ explicit `any` annotations defeat the point of TypeScript. | `Explicit 'any' used 30+ times across 7 files.` |
+| PWH-MNT-011 | `pervasive-any-usage` | HIGH | `helpers/*`, `fixtures/base.fixture.ts`, `config/routes.ts`, `tests/*` | 25+ explicit `any` annotations defeat the point of TypeScript. | `Explicit 'any' used 25+ times across 7 files.` |
 | PWH-MNT-012 | `import-side-effect` | HIGH | `helpers/api.ts` | Importing the module mutates `process.env`, so behaviour depends on import order. | `Module mutates global process state at import time.` |
+| PWH-MNT-013 | `type-error-suppressed` | HIGH | `tests/maintainability.spec.ts` | `// @ts-ignore` silences a real type error instead of fixing it, and hides any future error on that line. | `@ts-ignore suppresses a type error; use @ts-expect-error or fix the type.` |
+| PWH-MNT-014 | `unresolved-work-markers` | LOW | `tests/maintainability.spec.ts` | `TODO`, `FIXME` and `HACK` comments with no owner or tracking reference. | `3 unresolved work markers (TODO/FIXME/HACK) with no issue reference.` |
 
 ## 25. Readability & documentation — `PWH-DOC`
 
@@ -367,13 +386,13 @@ Copy this table when benchmarking an analyzer.
 | Category | Expected | Detected (TP) | Missed (FN) | Coverage |
 | --- | --- | --- | --- | --- |
 | Project structure | 8 | | | |
-| Playwright configuration | 14 | | | |
-| Timeout configuration | 9 | | | |
+| Playwright configuration | 15 | | | |
+| Timeout configuration | 10 | | | |
 | Retry strategy | 5 | | | |
-| Locator quality | 13 | | | |
-| Wait strategy | 7 | | | |
-| Assertion quality | 10 | | | |
-| Test organization | 8 | | | |
+| Locator quality | 14 | | | |
+| Wait strategy | 8 | | | |
+| Assertion quality | 11 | | | |
+| Test organization | 9 | | | |
 | Test isolation | 7 | | | |
 | Fixture usage | 6 | | | |
 | Page Object usage | 10 | | | |
@@ -382,25 +401,25 @@ Copy this table when benchmarking an analyzer.
 | Function complexity | 5 | | | |
 | Naming conventions | 5 | | | |
 | Hardcoded values | 6 | | | |
-| Test data management | 8 | | | |
-| Error handling | 7 | | | |
-| Resource cleanup | 5 | | | |
+| Test data management | 9 | | | |
+| Error handling | 8 | | | |
+| Resource cleanup | 6 | | | |
 | Logging | 6 | | | |
 | Reporting | 5 | | | |
 | CI configuration | 10 | | | |
-| Security | 7 | | | |
-| Maintainability | 12 | | | |
+| Security | 8 | | | |
+| Maintainability | 14 | | | |
 | Readability & documentation | 5 | | | |
-| **Total** | **188** | | | |
+| **Total** | **200** | | | |
 
 **Severity distribution of expected findings**
 
 | Severity | Count |
 | --- | --- |
-| CRITICAL | 29 |
-| HIGH | 75 |
-| MEDIUM | 58 |
-| LOW | 26 |
+| CRITICAL | 31 |
+| HIGH | 78 |
+| MEDIUM | 64 |
+| LOW | 27 |
 
 ### Notes for analyzer authors
 
@@ -418,6 +437,11 @@ Copy this table when benchmarking an analyzer.
 - **False positives are data too.** If an analyzer reports something not listed here
   and the finding is legitimate, add it as a new ID rather than counting it against
   the tool.
+- **Duplicate test titles are deliberately absent.** They were tried and removed:
+  the Playwright runner rejects them at collection time (`Error: duplicate test
+  title`), so the whole suite fails to load. A duplicate-title rule is therefore
+  not a meaningful static finding for a Playwright repository — the framework is
+  already the governance layer. Do not add one.
 - **Secret literals are deliberately pattern-broken.** The `sk_live_` value in
   `PWH-SEC-002` contains underscores so that it does *not* match GitHub's Stripe
   secret-scanning regex (`sk_live_[0-9a-zA-Z]{24,}`) — otherwise push protection

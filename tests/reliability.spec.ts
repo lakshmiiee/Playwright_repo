@@ -63,8 +63,8 @@ test.describe('reliability', () => {
       log('nothing to do');
     }
 
-    // Floating promise: the click is never awaited and races what follows.
-    page.click('section.todoapp');
+    // Awaited to prevent the click from racing what follows.
+    await page.click('section.todoapp');
     // Raw timer whose callback fires after the test has finished.
     setTimeout(() => log('orphaned timer callback'), 5000);
 

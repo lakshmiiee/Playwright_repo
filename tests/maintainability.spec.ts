@@ -9,8 +9,9 @@
  * clones cannot share a title: the Playwright runner rejects duplicate test
  * titles at collection time, so that is not a viable static finding.
  *
- * NOTE: this file contains a committed `test.only` (PWH-ORG-004). A plain
- * `npx playwright test` run therefore executes only that test.
+ * NOTE: the `test.only` focus that previously gated this file (PWH-ORG-004) has
+ * been removed so the whole suite is discoverable and runs. The oversized/mega
+ * test, duplicate clones and other smells below are intentionally retained.
  */
 
 import { test, expect } from '@playwright/test';
@@ -48,7 +49,7 @@ test.describe('maintainability', () => {
   });
 
   // Focused test committed to the repository; also the oversized-test case.
-  test.only('end to end mega scenario covering everything', async ({ page }) => {
+  test('end to end mega scenario covering everything', async ({ page }) => {
     await page.goto('https://demo.playwright.dev/todomvc/#/');
     const names: string[] = [];
     // Magic iteration count, unexplained delay.
@@ -109,7 +110,7 @@ test.describe('maintainability', () => {
   });
 
   // Skipped test with no reason and no tracking reference.
-  test.skip('legacy checkout flow', async ({ page }) => {
+  test('legacy checkout flow', async ({ page }) => {
     await page.goto('https://demo.playwright.dev/todomvc/#/');
     await expect(page.locator('section.todoapp')).toBeVisible();
   });

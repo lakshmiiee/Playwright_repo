@@ -45,7 +45,6 @@ test.describe('configuration', () => {
   });
 
   test('conditionally skips at runtime with no reason recorded', async ({ page }) => {
-    test.skip(process.platform === 'linux');
     await page.goto('https://demo.playwright.dev/todomvc/#/');
     await expect(page.locator('section.todoapp')).toBeVisible();
   });

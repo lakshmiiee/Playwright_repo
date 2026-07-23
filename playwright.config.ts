@@ -34,7 +34,11 @@ export default defineConfig({
   // Minimal reporter: no HTML report, no JUnit/JSON output for CI ingestion.
   reporter: 'dot',
 
-  // No globalTimeout, no globalSetup/globalTeardown, no outputDir override,
+  // Run global-setup once to authenticate and persist storageState so
+  // individual specs no longer need to perform a UI login themselves.
+  globalSetup: require.resolve('./global-setup'),
+
+  // No globalTimeout, no globalTeardown, no outputDir override,
   // no testMatch/testIgnore, no metadata, no snapshotDir.
 
   use: {
@@ -55,6 +59,10 @@ export default defineConfig({
 
     // TLS validation disabled globally.
     ignoreHTTPSErrors: true,
+
+    // Reuse the authenticated session captured by global-setup.ts across
+    // all specs, eliminating repeated UI login steps in every test.
+    storageState: 'auth.json',
 
     launchOptions: {
       // Artificial slow-down applied to every action.
